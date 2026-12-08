@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>皇室战争 · 对局教练台</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#1a1d23; --ink2:#5a6270; --ink3:#8b93a1;
+  --line:#e3e6eb; --line2:#eef0f3; --accent:#3b6fe0; --accent-soft:#eaf0fd;
+  --good:#1f8a5b; --good-soft:#e7f5ee; --warn:#b7791f; --warn-soft:#fdf3e2;
+  --bad:#c0392b; --bad-soft:#fbeae8;
+  --tS:#7c4dff; --tA:#1f8a5b; --tB:#3b6fe0; --tC:#8b93a1; --tD:#c0392b;
+  --r:10px; --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 12px rgba(16,24,40,.04);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#14161a; --panel:#1c1f25; --ink:#e8eaed; --ink2:#a8b0bd; --ink3:#7b8391;
+    --line:#2c3038; --line2:#242830; --accent:#6f95f0; --accent-soft:#222b40;
+    --good:#4bb787; --good-soft:#1c2e26; --warn:#d9a441; --warn-soft:#2e2718;
+    --bad:#e06c5c; --bad-soft:#30211f;
+    --tS:#a98bff; --tA:#4bb787; --tB:#6f95f0; --tC:#7b8391; --tD:#e06c5c;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 12px rgba(0,0,0,.2);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 20px 80px}
+header h1{font-size:21px;margin:0 0 4px;letter-spacing:-.2px}
+header p{margin:0;color:var(--ink2);font-size:13px}
+.srcbar{
+  margin:14px 0 20px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r);font-size:12px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;
+}
+.srcbar b{color:var(--ink);font-weight:600}
+.srcbar .dot{width:4px;height:4px;border-radius:50%;background:var(--ink3)}
+
+nav{display:flex;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{
+  appearance:none;border:0;background:none;font:inherit;color:var(--ink2);cursor:pointer;
+  padding:9px 14px;border-bottom:2px solid transparent;white-space:nowrap;font-size:14px;
+}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+.panel h2{font-size:15px;margin:0 0 3px}
+.panel .sub{color:var(--ink2);font-size:12.5px;margin:0 0 14px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.col{flex:1 1 340px;min-width:0}
+
+label.fl{display:block;font-size:12px;color:var(--ink2);margin:0 0 5px;font-weight:600}
+input[type=text],input[type=number],select,textarea{
+  width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);
+  color:var(--ink);font:inherit;font-size:13.5px;
+}
+textarea{resize:vertical;min-height:64px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+button.btn{
+  appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;
+  font-size:13px;padding:7px 13px;border-radius:8px;cursor:pointer;
+}
+button.btn:hover{border-color:var(--ink3)}
+button.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.btn.pri:hover{filter:brightness(1.07)}
+button.btn.sm{padding:4px 9px;font-size:12px}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* 卡牌选择器 */
+.picker{position:relative}
+.picker .list{
+  position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:300px;overflow:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);display:none;
+}
+.picker.open .list{display:block}
+.picker .opt{padding:7px 11px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px}
+.picker .opt:hover{background:var(--accent-soft)}
+.picker .opt.dim{opacity:.4;cursor:not-allowed}
+.picker .opt .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker .opt .en{color:var(--ink3);font-size:11.5px}
+.picker .empty{padding:12px;color:var(--ink3);font-size:12.5px;text-align:center}
+
+/* 费用徽章 */
+.cost{
+  display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;
+  border-radius:6px;background:#a855f7;color:#fff;font-weight:700;font-size:12px;flex:none;
+}
+.tier{
+  display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;
+  font-weight:700;font-size:11.5px;color:#fff;flex:none;
+}
+.tier.S{background:var(--tS)} .tier.A{background:var(--tA)} .tier.B{background:var(--tB)}
+.tier.C{background:var(--tC)} .tier.D{background:var(--tD)} .tier.N{background:var(--line);color:var(--ink3)}
+.tags{display:flex;gap:3px;flex-wrap:wrap}
+.tag{font-size:10.5px;padding:1px 5px;border-radius:4px;background:var(--line2);color:var(--ink2);white-space:nowrap}
+
+/* 卡组槽位 */
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.slot{
+  border:1px dashed var(--line);border-radius:8px;padding:8px;min-height:74px;background:var(--bg);
+  display:flex;flex-direction:column;gap:5px;position:relative;
+}
+.slot.filled{border-style:solid;background:var(--panel)}
+.slot .top{display:flex;align-items:center;gap:6px}
+.slot .nm{font-size:12.5px;font-weight:600;line-height:1.3;flex:1;min-width:0;word-break:break-word}
+.slot .x{
+  appearance:none;border:0;background:none;color:var(--ink3);cursor:pointer;font-size:15px;line-height:1;padding:0 2px;
+}
+.slot .x:hover{color:var(--bad)}
+.slot .ph{color:var(--ink3);font-size:12px;margin:auto;text-align:center}
+
+/* 指标 */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0}
+.metric{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.metric .k{font-size:11.5px;color:var(--ink2);margin-bottom:2px}
+.metric .v{font-size:20px;font-weight:700;letter-spacing:-.4px}
+.metric .v small{font-size:12px;font-weight:500;color:var(--ink2)}
+.metric.ok .v{color:var(--good)} .metric.warn .v{color:var(--warn)} .metric.bad .v{color:var(--bad)}
+
+/* 费用曲线 */
+.curve{display:flex;align-items:flex-end;gap:6px;height:76px;padding:8px 0 0}
+.curve .bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.curve .bar i{width:100%;max-width:34px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;display:block}
+.curve .bar span{font-size:11px;color:var(--ink2)}
+.curve .bar em{font-size:11px;color:var(--ink3);font-style:normal}
+
+/* 检查项 */
+.checks{display:flex;flex-direction:column;gap:7px}
+.check{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:8px;font-size:13px}
+.check.ok{background:var(--good-soft)} .check.warn{background:var(--warn-soft)} .check.bad{background:var(--bad-soft)}
+.check .ic{font-weight:700;flex:none;width:16px}
+.check.ok .ic{color:var(--good)} .check.warn .ic{color:var(--warn)} .check.bad .ic{color:var(--bad)}
+.check .tx{flex:1;min-width:0}
+.check .tx b{font-weight:600}
+
+/* 表格 */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line2);white-space:nowrap}
+th{background:var(--bg);font-weight:600;color:var(--ink2);font-size:11.5px;position:sticky;top:0;cursor:pointer;user-select:none}
+th:hover{color:var(--ink)}
+tbody tr:hover{background:var(--accent-soft)}
+tbody tr:last-child td{border-bottom:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.up{color:var(--good)} .down{color:var(--bad)}
+.cn{font-weight:600}
+
+/* 趋势榜 */
+.trend{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.trendbox h3{font-size:13px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.trendrow{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line2);font-size:12.5px}
+.trendrow:last-child{border-bottom:0}
+.trendrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trendrow .val{font-variant-numeric:tabular-nums;color:var(--ink2);font-size:12px}
+.trendrow .delta{font-weight:700;font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+
+/* 复盘 */
+.wave{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--bg)}
+.wave .hd{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.wave .hd .t{font-weight:600;font-size:12.5px;color:var(--ink2)}
+.wave .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.wave .res{font-weight:700;font-size:13px;padding:3px 9px;border-radius:6px}
+.wave .res.gain{background:var(--good-soft);color:var(--good)}
+.wave .res.loss{background:var(--bad-soft);color:var(--bad)}
+.wave .res.even{background:var(--line2);color:var(--ink2)}
+.mistakes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px}
+.mistake{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;cursor:pointer;background:var(--bg)}
+.mistake:hover{border-color:var(--ink3)}
+.mistake input{margin:2px 0 0;flex:none}
+.mistake.on{background:var(--bad-soft);border-color:var(--bad)}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.shot{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);position:relative}
+.shot img{width:100%;display:block;cursor:zoom-in}
+.shot .cap{padding:5px 7px;font-size:11.5px;color:var(--ink2);display:flex;gap:6px;align-items:center}
+.shot .cap input{border:0;background:none;padding:0;font-size:11.5px;flex:1;min-width:0;color:var(--ink)}
+.shot .cap button{appearance:none;border:0;background:none;color:var(--ink3);cursor:pointer;font-size:13px;padding:0 2px}
+.shot .cap button:hover{color:var(--bad)}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:100;padding:24px;cursor:zoom-out}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100%;max-height:100%;border-radius:8px}
+
+.out{
+  background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;
+  font:12.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow:auto;color:var(--ink);
+}
+.hint{font-size:12px;color:var(--ink3);margin-top:8px}
+.saved{display:flex;flex-direction:column;gap:8px}
+.saved .item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;gap:10px;align-items:center;background:var(--bg);flex-wrap:wrap}
+.saved .item .nm{font-weight:600;font-size:13px;min-width:120px}
+.saved .item .cards{flex:1;min-width:200px;display:flex;gap:4px;flex-wrap:wrap}
+.saved .item .acts{display:flex;gap:6px}
+.empty{color:var(--ink3);font-size:13px;text-align:center;padding:24px 0}
+.note{font-size:12px;color:var(--ink2);background:var(--accent-soft);border-radius:8px;padding:9px 12px;margin-bottom:14px}
+.note b{color:var(--ink)}
+.hide{display:none!important}
+@media(max-width:640px){
+  .slots{grid-template-columns:repeat(2,1fr)}
+  .wrap{padding:16px 12px 60px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>皇室战争 · 对局教练台</h1>
+  <p>卡组体检 · 版本环境 · 对局复盘 · 克制速查。纯本地工具,不联网、不读屏幕、不碰游戏进程。</p>
+</header>
+
+<div class="srcbar">
+  <span><b>Tier 分级</b> RoyaleTrack 传奇之路 · 2026-12-08</span><span class="dot"></span>
+  <span><b>胜率</b> SnapPick 氏族战 249,052 场 · 2026-11-28</span><span class="dot"></span>
+  <span><b>费用/定位</b> ElixirDeck · 2026-12</span><span class="dot"></span>
+  <span><b>克制表</b> 经验整理,非统计数据</span>
+</div>
+
+<nav id="nav">
+  <button data-tab="deck" class="on">卡组体检</button>
+  <button data-tab="meta">版本环境</button>
+  <button data-tab="review">对局复盘</button>
+  <button data-tab="counter">克制速查</button>
+  <button data-tab="saved">我的卡组</button>
+</nav>
+
+<!-- ============ 卡组体检 ============ -->
+<section id="tab-deck">
+  <div class="panel">
+    <h2>组一套牌</h2>
+    <p class="sub">选满 8 张,下面会自动算费用结构、战术覆盖和版本强度。也可以先在「我的卡组」里载入已存的卡组。</p>
+    <div class="picker" id="picker">
+      <input type="text" id="pk" placeholder="搜索卡牌(中文或英文),例如:野猪 / hog / 火球" autocomplete="off">
+      <div class="list" id="pklist"></div>
+    </div>
+    <div class="hint" id="pkhint">点击输入框展开卡牌列表。已选的卡会变灰。</div>
+    <div class="slots" id="slots" style="margin-top:14px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="btnClear">清空</button>
+      <button class="btn" id="btnSave">保存这套牌</button>
+      <button class="btn" id="btnDemo">载入示例卡组</button>
+    </div>
+  </div>
+
+  <div id="deckResult"></div>
+</section>
+
+<!-- ============ 版本环境 ============ -->
+<section id="tab-meta" class="hide">
+  <div class="note">
+    <b>先读这句:</b>下面两个数据来自不同样本。<b>Tier</b> 来自传奇之路(高分段),<b>胜率</b>来自氏族战(全分段)。同一张牌在两边排名经常不一致,这很正常——低分段和高分段是两个游戏。别拿氏族战胜率去推断天梯高分局。
+  </div>
+
+  <div class="panel">
+    <h2>7 天变化榜</h2>
+    <p class="sub">RoyaleTrack 传奇之路 67,176 场,2026-12-08 对比前 7 天。平衡性调整的实际效果,不是官方公告。</p>
+    <div class="trend" id="trendBox"></div>
+  </div>
+
+  <div class="panel">
+    <h2>全卡牌数据表</h2>
+    <p class="sub">点表头排序。胜率空值 = 样本不足 500 场,不参与排名。</p>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <input type="text" id="mtSearch" placeholder="筛选卡牌" style="max-width:220px">
+      <select id="mtTier" style="max-width:130px"><option value="">全部 Tier</option><option>S</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+      <select id="mtType" style="max-width:130px"><option value="">全部类型</option><option value="troop">部队</option><option value="spell">法术</option><option value="building">建筑</option></select>
+      <select id="mtTag" style="max-width:150px"><option value="">全部定位</option></select>
+    </div>
+    <div class="tblwrap"><table id="mtTable"><thead><tr>
+      <th data-k="zh">卡牌</th><th data-k="cost">费用</th><th data-k="rarity">稀有度</th>
+      <th data-k="type">类型</th><th data-k="tier">Tier</th><th data-k="wr">胜率</th><th data-k="tags">定位</th>
+    </tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- ============ 对局复盘 ============ -->
+<section id="tab-review" class="hide">
+  <div class="panel">
+    <h2>对局基本信息</h2>
+    <p class="sub">复盘的价值在于把「我好像哪里打错了」变成具体的一波。填得越细,结论越准。</p>
+    <div class="row">
+      <div class="col">
+        <label class="fl">我方卡组</label>
+        <select id="rvMyDeck"><option value="">-- 手动选择 --</option></select>
+        <div class="slots" id="rvMySlots" style="margin-top:8px;grid-template-columns:repeat(4,1fr)"></div>
+        <div class="picker" id="rvMyPicker" style="margin-top:8px">
+          <input type="text" placeholder="添加我方卡牌" autocomplete="off">
+          <div class="list"></div>
+        </div>
+      </div>
+      <div class="col">
+        <label class="fl">对方卡组(看到几张填几张)</label>
+        <div class="slots" id="rvOppSlots" style="grid-template-columns:repeat(4,1fr)"></div>
+        <div class="picker" id="rvOppPicker" style="margin-top:8px">
+          <input type="text" placeholder="添加对方卡牌" autocomplete="off">
+          <div class="list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <div class="col" style="flex:1 1 160px">
+        <label class="fl">结果</label>
+        <select id="rvResult"><option value="win">胜</option><option value="loss">负</option><option value="draw">平</option></select>
+      </div>
+      <div class="col" style="flex:1 1 160px">
+        <label class="fl">圣水阶段</label>
+        <select id="rvPhase"><option value="normal">常规</option><option value="double">双倍圣水</option><option value="triple">三倍圣水</option><option value="sudden">加时赛</option></select>
+      </div>
+      <div class="col" style="flex:1 1 160px">
+        <label class="fl">奖杯段</label>
+        <input type="text" id="rvTrophy" placeholder="例如 6400">
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <label class="fl">一句话印象(这局输/赢在哪)</label>
+      <input type="text" id="rvNote" placeholder="例如:中期被野猪+火球连打两波,塔血崩了">
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>关键波次记账</h2>
+    <p class="sub">每一波攻防记一行:双方各花了多少圣水。系统自动算盈亏,亏费的那几波就是你的失分点。</p>
+    <div id="waves"></div>
+    <button class="btn" id="btnAddWave">+ 添加一波</button>
+    <div class="hint">「塔伤」填这一波结束时对方塔掉的血(我方视角),可留空。</div>
+  </div>
+
+  <div class="panel">
+    <h2>失误自查</h2>
+    <p class="sub">对着这一局勾一遍。勾出来的才是真问题,没勾的都是自我感觉良好。</p>
+    <div class="mistakes" id="mistakes"></div>
+  </div>
+
+  <div class="panel">
+    <h2>截图</h2>
+    <p class="sub">拖进来或选文件。图片只存在当前页面内存里,不上传、不写入磁盘,关掉页面就没了。</p>
+    <input type="file" id="shots" accept="image/*" multiple style="display:none">
+    <button class="btn" id="btnShots">选择图片</button>
+    <div class="shots" id="shotBox"></div>
+  </div>
+
+  <div class="panel">
+    <h2>复盘结论</h2>
+    <p class="sub">下面是按你填的内容自动生成的。复制走,或者存下来下次对比。</p>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <button class="btn pri" id="btnGen">生成复盘</button>
+      <button class="btn" id="btnCopy">复制文本</button>
+      <button class="btn" id="btnSaveReview">保存这局</button>
+    </div>
+    <div class="out" id="rvOut">先填上面的内容,然后点「生成复盘」。</div>
+  </div>
+
+  <div class="panel">
+    <h2>历史复盘</h2>
+    <p class="sub">存在浏览器本地。点一条可以回看当时的结论。</p>
+    <div class="saved" id="rvHistory"></div>
+  </div>
+</section>
+
+<!-- ============ 克制速查 ============ -->
+<section id="tab-counter" class="hide">
+  <div class="panel">
+    <h2>被什么牌打爆了?</h2>
+    <p class="sub">选一张你怕的牌,看常见解法。也可以反过来查你卡组里某张牌能解什么。</p>
+    <div class="row">
+      <div class="col">
+        <label class="fl">对方这张牌</label>
+        <div class="picker" id="ctPicker">
+          <input type="text" placeholder="搜索威胁卡牌" autocomplete="off">
+          <div class="list"></div>
+        </div>
+        <div id="ctResult" style="margin-top:14px"></div>
+      </div>
+      <div class="col">
+        <label class="fl">我方这张牌能解什么</label>
+        <div class="picker" id="ctRevPicker">
+          <input type="text" placeholder="搜索我方卡牌" autocomplete="off">
+          <div class="list"></div>
+        </div>
+        <div id="ctRevResult" style="margin-top:14px"></div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:16px">
+      <b>说明:</b>克制表是按通用经验整理的,不是统计数据。它告诉你「通常怎么解」,不是「这张牌一定赢」。真正决定成败的是费用差和下牌时机——这两样在「对局复盘」里算。
+    </div>
+  </div>
+</section>
+
+<!-- ============ 我的卡组 ============ -->
+<section id="tab-saved" class="hide">
+  <div class="panel">
+    <h2>已保存的卡组</h2>
+    <p class="sub">存在浏览器本地存储里。可以载入体检、载入复盘,或者删掉。</p>
+    <div class="saved" id="savedBox"></div>
+  </div>
+</section>
+
+</div>
+
+<div class="lightbox" id="lightbox"><img id="lightImg" alt=""></div>
+
+<script>
+/* ================= 数据 ================= */
+const CARDS = [
+["Suspicious Bush","可疑灌木",2,"Rare","troop","D",58.1,"CY"],
+["Wall Breakers","攻城炸弹人",2,"Epic","troop","A",49.4,"CY"],
+["Elixir Golem","圣水戈仑",3,"Rare","troop","D",49.4,"CT"],
+["Goblin Barrel","哥布林飞桶",3,"Epic","spell","A",53.5,"CW"],
+["Miner","掘地矿工",3,"Legendary","troop","A",43.4,"C"],
+["Battle Ram","野蛮人攻城槌",4,"Rare","troop","B",56.1,"CT"],
+["Goblin Drill","哥布林钻机",4,"Epic","troop","A",47.9,"C"],
+["Hog Rider","野猪骑士",4,"Rare","troop","B",51.3,"C"],
+["Minion Giant","迷你巨人",4,"Rare","troop","S",null,"CT"],
+["Mortar","迫击炮",4,"Common","building","A",53.1,"CBS"],
+["Rune Giant","符文巨人",4,"Epic","troop","A",51.1,"CT"],
+["Balloon","气球兵",5,"Epic","troop","C",49.1,"C"],
+["Giant","巨人",5,"Rare","troop","C",52.0,"CT"],
+["Goblinstein","哥布林斯坦",5,"Champion","troop","B",null,"CT"],
+["Graveyard","墓园",5,"Legendary","spell","S",52.0,"CW"],
+["Ram Rider","蛮羊骑士",5,"Legendary","troop","C",51.5,"C"],
+["Royal Hogs","皇家野猪",5,"Rare","troop","A",49.4,"CW"],
+["Goblin Giant","哥布林巨人",6,"Epic","troop","C",49.2,"CT"],
+["Royal Giant","皇家巨人",6,"Common","troop","B",47.5,"CT"],
+["X-Bow","十字连弩",6,"Epic","building","B",null,"CBA"],
+["Electro Giant","电磁巨人",7,"Epic","troop","B",50.9,"CT"],
+["Lava Hound","熔岩猎犬",7,"Legendary","troop","B",49.6,"CT"],
+["Golem","戈仑石人",8,"Epic","troop","B",51.6,"CT"],
+["Electro Spirit","电击精灵",1,"Common","troop","B",50.7,"ASY"],
+["Fire Spirit","烈焰精灵",1,"Common","troop","A",52.8,"ASY"],
+["Heal Spirit","治疗精灵",1,"Rare","troop","C",56.1,"Y"],
+["Ice Spirit","冰雪精灵",1,"Common","troop","A",51.4,"ASY"],
+["Skeletons","骷髅兵",1,"Common","troop","S",51.1,"WY"],
+["Bats","蝙蝠",2,"Common","troop","A",52.9,"AWY"],
+["Berserker","狂战士",2,"Common","troop","A",50.4,"Y"],
+["Bomber","炸弹兵",2,"Common","troop","A",49.3,"SY"],
+["Goblins","哥布林",2,"Common","troop","C",49.2,"WY"],
+["Ice Golem","戈仑冰人",2,"Rare","troop","C",48.6,"TY"],
+["Spear Goblins","投矛哥布林",2,"Common","troop","B",51.0,"AWY"],
+["Archers","弓箭手",3,"Common","troop","B",47.8,"AW"],
+["Bandit","刺客",3,"Legendary","troop","B",55.0,""],
+["Dart Goblin","吹箭哥布林",3,"Rare","troop","B",51.9,"A"],
+["Firecracker","烟花炮手",3,"Common","troop","C",50.7,"AS"],
+["Fisherman","渔夫",3,"Legendary","troop","A",52.3,""],
+["Goblin Gang","哥布林团伙",3,"Common","troop","B",53.6,"AW"],
+["Guards","守卫",3,"Epic","troop","B",53.3,"W"],
+["Ice Wizard","寒冰法师",3,"Legendary","troop","S",54.9,"AS"],
+["Knight","骑士",3,"Common","troop","S",50.5,"T"],
+["Little Prince","小王子",3,"Champion","troop","A",52.3,"A"],
+["Mega Minion","巨型亡灵",3,"Rare","troop","C",52.9,"A"],
+["Minions","亡灵",3,"Common","troop","B",53.1,"AW"],
+["Princess","公主",3,"Legendary","troop","A",53.5,"AS"],
+["Royal Ghost","皇家幽灵",3,"Legendary","troop","B",53.6,"S"],
+["Skeleton Army","骷髅军团",3,"Epic","troop","C",53.7,"W"],
+["Skeleton Barrel","骷髅气球",3,"Common","troop","C",53.2,"W"],
+["Baby Dragon","飞龙宝宝",4,"Epic","troop","B",51.4,"AS"],
+["Battle Healer","战斗治疗师",4,"Rare","troop","D",44.5,"T"],
+["Dark Prince","黑暗王子",4,"Epic","troop","C",50.3,"ST"],
+["Electro Wizard","电磁法师",4,"Legendary","troop","B",53.4,"A"],
+["Flying Machine","飞行器",4,"Rare","troop","B",49.6,"A"],
+["Goblin Demolisher","哥布林爆破手",4,"Rare","troop","C",48.4,"S"],
+["Golden Knight","金色骑士",4,"Champion","troop","C",52.4,"S"],
+["Hunter","猎人",4,"Epic","troop","B",48.6,"AK"],
+["Inferno Dragon","地狱飞龙",4,"Legendary","troop","B",51.5,"AK"],
+["Lumberjack","伐木工",4,"Legendary","troop","C",53.5,""],
+["Magic Archer","魔法弓箭手",4,"Legendary","troop","B",48.8,"A"],
+["Mighty Miner","强力矿工",4,"Champion","troop","B",52.2,"T"],
+["Mini P.E.K.K.A","迷你皮卡",4,"Rare","troop","C",51.5,"K"],
+["Mother Witch","母巫",4,"Legendary","troop","B",55.0,"A"],
+["Musketeer","火枪手",4,"Rare","troop","C",49.3,"A"],
+["Night Witch","暗夜女巫",4,"Legendary","troop","B",53.4,"A"],
+["Phoenix","凤凰",4,"Legendary","troop","D",null,"A"],
+["Skeleton Dragons","骷髅飞龙",4,"Common","troop","C",null,"AS"],
+["Skeleton King","骷髅王",4,"Champion","troop","A",53.7,"T"],
+["Valkyrie","女武神",4,"Rare","troop","B",51.7,"S"],
+["Zappies","电磁小队",4,"Rare","troop","A",54.6,"AW"],
+["Archer Queen","弓箭女皇",5,"Champion","troop","B",48.5,"A"],
+["Barbarians","野蛮人",5,"Common","troop","B",47.9,"WT"],
+["Bowler","巨石投手",5,"Epic","troop","B",53.3,"S"],
+["Cannon Cart","加农炮战车",5,"Epic","troop","B",54.3,"B"],
+["Electro Dragon","电磁龙",5,"Epic","troop","D",52.7,"AS"],
+["Executioner","飞斧屠夫",5,"Epic","troop","B",48.9,"S"],
+["Goblin Machine","哥布林机器",5,"Legendary","troop",null,null,"T"],
+["Minion Horde","亡灵大军",5,"Common","troop","B",48.7,"AW"],
+["Monk","武僧",5,"Champion","troop","C",null,"T"],
+["Prince","王子",5,"Epic","troop","D",48.9,"K"],
+["Rascals","捣蛋鬼",5,"Common","troop","A",54.7,"AW"],
+["Ronin","浪人",5,"Legendary","troop","C",null,""],
+["Witch","女巫",5,"Epic","troop","B",51.3,"AS"],
+["Wizard","法师",5,"Rare","troop","D",50.3,"AS"],
+["Boss Bandit","首领刺客",6,"Champion","troop","C",49.4,""],
+["Elite Barbarians","精锐野蛮人",6,"Common","troop","C",49.6,"K"],
+["Giant Skeleton","巨型骷髅",6,"Epic","troop","B",55.7,"T"],
+["Sparky","电磁炮",6,"Legendary","troop","D",52.0,"SK"],
+["Spirit Empress","精灵女皇",6,"Legendary","troop","C",null,"A"],
+["Mega Knight","超级骑士",7,"Legendary","troop","D",50.0,"ST"],
+["P.E.K.K.A","皮卡超人",7,"Epic","troop","C",50.5,"TK"],
+["Royal Recruits","皇家新兵",7,"Common","troop","C",50.0,"WT"],
+["Three Musketeers","三个火枪手",9,"Rare","troop","C",46.5,"AW"],
+["Barbarian King","野蛮人之王",null,"Champion","troop","S",null,"T"],
+["Barbarian Barrel","野蛮人滚筒",2,"Epic","spell","S",55.1,"PS"],
+["Giant Snowball","大雪球",2,"Common","spell","A",48.8,"PAS"],
+["Goblin Curse","哥布林诅咒",2,"Epic","spell","B",53.5,"P"],
+["Rage","狂暴法术",2,"Epic","spell","C",52.5,"P"],
+["The Log","滚木",2,"Legendary","spell","A",53.5,"PS"],
+["Zap","电击法术",2,"Common","spell","B",52.4,"PAS"],
+["Arrows","万箭齐发",3,"Common","spell","B",54.0,"PAS"],
+["Clone","克隆法术",3,"Epic","spell",null,57.6,"P"],
+["Earthquake","地震法术",3,"Rare","spell","A",50.7,"P"],
+["Royal Delivery","皇家速递",3,"Common","spell","A",50.9,"PS"],
+["Tornado","飓风法术",3,"Epic","spell","C",54.6,"PA"],
+["Vines","藤蔓",3,"Epic","spell","D",49.7,"P"],
+["Fireball","火球",4,"Rare","spell","A",51.6,"QAS"],
+["Freeze","冰冻法术",4,"Epic","spell","B",51.1,"QA"],
+["Poison","毒药",4,"Epic","spell","S",51.3,"QAS"],
+["Void","虚空",5,"Epic","spell","D",null,"QA"],
+["Lightning","闪电法术",6,"Epic","spell","A",52.9,"QA"],
+["Rocket","火箭",6,"Rare","spell","A",50.8,"QAS"],
+["Mirror","镜像法术",null,"Legendary","spell","D",49.4,""],
+["Cannon","加农炮",3,"Common","building","S",50.5,"B"],
+["Tombstone","墓碑",3,"Rare","building","C",51.5,"BW"],
+["Bomb Tower","炸弹塔",4,"Rare","building","D",47.0,"BS"],
+["Furnace","熔炉",4,"Rare","building","A",52.5,"BAS"],
+["Goblin Cage","哥布林牢笼",4,"Rare","building","B",54.1,"B"],
+["Goblin Hut","哥布林小屋",4,"Rare","building","A",53.5,"BAW"],
+["Tesla","特斯拉电磁塔",4,"Common","building","B",50.9,"BA"],
+["Inferno Tower","地狱之塔",5,"Rare","building","B",50.2,"BAK"],
+["Barbarian Hut","野蛮人小屋",6,"Rare","building",null,null,"BW"],
+["Elixir Collector","圣水收集器",6,"Rare","building","C",null,"B"]
+].map(r=>({en:r[0],zh:r[1],cost:r[2],rarity:r[3],type:r[4],tier:r[5],wr:r[6],tags:r[7]}));
+
+const BY_EN = Object.fromEntries(CARDS.map(c=>[c.en,c]));
+const TIER_SCORE={S:5,A:4,B:3,C:2,D:1};
+const TAG_CN={A:"对空",T:"坦克",S:"溅射",K:"反坦克",W:"人海",C:"胜利条件",B:"建筑",P:"小法术",Q:"大法术",Y:"过牌"};
+const RAR_CN={Common:"普通",Rare:"稀有",Epic:"史诗",Legendary:"传奇",Champion:"冠军"};
+const TYPE_CN={troop:"部队",spell:"法术",building:"建筑"};
+
+const TREND={
+  gain:[["Rune Giant","符文巨人",42.3,51.1],["Void","虚空",37.8,44.8],["Little Prince","小王子",48.8,52.3],["Royal Giant","皇家巨人",46.9,50.3],["Fisherman","渔夫",47.8,51.2],["Goblin Giant","哥布林巨人",45.3,48.1],["Hunter","猎人",47.7,50.4],["Berserker","狂战士",49.3,52.0],["Royal Ghost","皇家幽灵",47.4,50.1],["Royal Recruits","皇家新兵",46.4,49.0]],
+  loss:[["Battle Healer","战斗治疗师",50.6,44.5],["Mega Knight","超级骑士",47.3,43.6],["Wizard","法师",48.6,45.1],["Sparky","电磁炮",48.8,45.5],["Lumberjack","伐木工",50.8,48.5],["Goblin Demolisher","哥布林爆破手",50.6,48.4],["Mirror","镜像法术",44.2,42.1],["Vines","藤蔓",49.0,47.1],["Electro Dragon","电磁龙",47.2,45.3],["Prince","王子",47.2,45.4]],
+  up:[["Ice Spirit","冰雪精灵",10.93,15.56],["Princess","公主",7.68,11.42],["Goblin Barrel","哥布林飞桶",7.62,11.24],["Fireball","火球",21.37,24.93],["Cannon","加农炮",16.52,19.76],["Berserker","狂战士",3.26,5.91],["Goblin Gang","哥布林团伙",6.16,8.48],["Rocket","火箭",5.56,7.62],["The Log","滚木",19.37,21.31],["Tesla","特斯拉电磁塔",7.47,9.39]],
+  down:[["Goblin Hut","哥布林小屋",15.02,8.29],["Mother Witch","母巫",17.75,11.72],["Poison","毒药",15.57,10.45],["Graveyard","墓园",13.91,9.65],["Bowler","巨石投手",17.23,13.01],["Barbarian Barrel","野蛮人滚筒",33.49,29.29],["Furnace","熔炉",14.86,10.89],["Tornado","飓风法术",15.29,12.08],["Lumberjack","伐木工",9.39,6.37],["Ice Wizard","寒冰法师",16.08,13.18]]
+};
+
+const COUNTERS={
+"Hog Rider":["建筑拉扯:加农炮 / 特斯拉 / 哥布林牢笼","迷你皮卡 / 皮卡超人","骷髅军团(记得留小法术)","骑士 / 戈仑冰人骗费"],
+"Royal Giant":["迷你皮卡 / 皮卡超人","地狱之塔 / 地狱飞龙","渔夫拉离塔位","骷髅军团"],
+"Giant":["皮卡超人 / 迷你皮卡","地狱之塔 / 地狱飞龙","别用低费单位硬换"],
+"Golem":["皮卡超人","地狱之塔","换路施压,别在它过河前硬打"],
+"Balloon":["对空远程:火枪手 / 亡灵 / 亡灵大军 / 蝙蝠 / 飞龙宝宝","建筑拉扯:加农炮 / 特斯拉电磁塔","火球 / 毒药补刀收残血"],
+"Lava Hound":["高 DPS 对空:亡灵大军 / 飞龙宝宝 / 电磁龙 / 火枪手","先清掉后面的气球或幼犬,别把伤害全砸在狗身上"],
+"Graveyard":["骑士 / 女武神站塔下","毒药 / 滚木","别把塔下单位提前交掉"],
+"Goblin Barrel":["滚木 / 野蛮人滚筒","万箭齐发 / 电击法术","冰雪精灵"],
+"Miner":["骑士 / 迷你皮卡","骷髅军团","女武神"],
+"X-Bow":["巨人 / 皇家巨人 / 野猪骑士直接压过去","滚木清连弩","火箭 / 火球砸连弩"],
+"Mortar":["野猪骑士 / 巨人贴脸","滚木","骑士沉底"],
+"Three Musketeers":["火球 / 火箭 / 闪电法术","滚木","分路防守,别让三枪同时输出"],
+"Sparky":["火箭 / 闪电法术","小单位骗刀(骷髅兵 / 蝙蝠)","墓碑 / 加农炮"],
+"Mega Knight":["皮卡超人 / 迷你皮卡","火箭","骷髅军团(注意落地溅射)"],
+"Battle Ram":["皮卡超人 / 女武神","骑士","骷髅军团"],
+"Wall Breakers":["滚木 / 野蛮人滚筒","电击法术 / 万箭齐发","冰雪精灵"],
+"Royal Hogs":["滚木 / 野蛮人滚筒","万箭齐发","骑士"],
+"Goblin Drill":["滚木 / 野蛮人滚筒","骑士 / 女武神"],
+"Ram Rider":["皮卡超人 / 迷你皮卡","建筑拉扯"],
+"Elixir Golem":["皮卡超人 / 迷你皮卡","别让它分裂成小戈仑"],
+"Rune Giant":["迷你皮卡","地狱飞龙","先杀后排——符文光环靠攻速触发"],
+"Minion Giant":["皮卡超人 / 迷你皮卡","地狱之塔"],
+"Suspicious Bush":["滚木 / 电击法术","万箭齐发","等它开箱再交法术"],
+"Skeleton Army":["滚木 / 野蛮人滚筒","电击法术 / 万箭齐发","烈焰精灵 / 冰雪精灵"],
+"Minion Horde":["万箭齐发 / 火球 / 毒药","冰雪精灵 / 烈焰精灵配合塔","火枪手 / 飞龙宝宝对空单解"],
+"Goblin Gang":["滚木 / 野蛮人滚筒","电击法术","万箭齐发"],
+"Princess":["滚木 / 野蛮人滚筒","掘地矿工 / 刺客","火球"],
+"Electro Giant":["皮卡超人 / 迷你皮卡","地狱之塔","别用小单位贴脸——会被电"],
+"Goblinstein":["皮卡超人 / 迷你皮卡","地狱之塔","先解决召唤物"]
+};
+
+const MISTAKES=[
+"防守亏费(用了比对方贵的解牌)",
+"法术空放,只砸到一个单位",
+"圣水满 10 还在等牌(费用溢出)",
+"沉底过早,被对方换路直接打塔",
+"没留对空,被气球 / 亡灵大军白吃",
+"没留小法术,被人海白吃",
+"对方费用充足时裸下胜利条件",
+"塔下单位提前交掉,被墓园 / 飞桶惩罚",
+"两路都被压,没做取舍",
+"贪输出,没先解决对方坦克",
+"大法术砸塔,没清掉防守单位",
+"赢了防守却没反打,费用优势浪费掉"
+];
+
+/* ================= 工具函数 ================= */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const costBadge=c=>c==null?'<span class="cost" style="background:var(--line);color:var(--ink3)">?</span>':`<span class="cost">${c}</span>`;
+const tierBadge=t=>`<span class="tier ${t||'N'}">${t||'–'}</span>`;
+const tagHtml=t=>[...(t||'')].map(x=>`<span class="tag">${TAG_CN[x]||x}</span>`).join('');
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+};
+const K_DECK='rr_decks_v1', K_REV='rr_reviews_v1';
+
+/* ================= 通用卡牌选择器 ================= */
+function makePicker(root,{getTaken,onPick,placeholder}){
+  const input=$('input',root), list=$('.list',root);
+  function render(){
+    const q=input.value.trim().toLowerCase();
+    const taken=getTaken();
+    const hits=CARDS.filter(c=>!q||c.zh.toLowerCase().includes(q)||c.en.toLowerCase().includes(q))
+      .sort((a,b)=>(a.cost??99)-(b.cost??99)||a.zh.localeCompare(b.zh,'zh'));
+    if(!hits.length){list.innerHTML='<div class="empty">没有匹配的卡</div>';return}
+    list.innerHTML=hits.map(c=>{
+      const dim=taken.includes(c.en);
+      return `<div class="opt${dim?' dim':''}" data-en="${esc(c.en)}">
+        ${costBadge(c.cost)}<span class="nm">${esc(c.zh)}</span>
+        <span class="en">${esc(c.en)}</span>${tierBadge(c.tier)}
+      </div>`;
+    }).join('');
+  }
+  input.addEventListener('focus',()=>{root.classList.add('open');render()});
+  input.addEventListener('input',render);
+  list.addEventListener('mousedown',e=>{
+    const o=e.target.closest('.opt'); if(!o||o.classList.contains('dim'))return;
+    e.preventDefault();
+    onPick(o.dataset.en);
+    input.value=''; render();
+  });
+  document.addEventListener('click',e=>{if(!root.contains(e.target))root.classList.remove('open')});
+  return {refresh:render};
+}
+
+/* ================= Tab 切换 ================= */
+$('#nav').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tab]'); if(!b)return;
+  $$('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['deck','meta','review','counter','saved'].forEach(t=>$('#tab-'+t).classList.toggle('hide',t!==b.dataset.tab));
+  if(b.dataset.tab==='meta')renderMeta();
+  if(b.dataset.tab==='saved')renderSaved();
+  if(b.dataset.tab==='review'){renderRvDecks();renderHistory()}
+});
+
+/* ================= 卡组体检 ================= */
+let deck=[];
+const deckPicker=makePicker($('#picker'),{
+  getTaken:()=>deck,
+  onPick:en=>{if(deck.length<8&&!deck.includes(en)){deck.push(en);renderDeck()}}
+});
+$('#pk').addEventListener('focus',deckPicker.refresh);
+
+function renderDeck(){
+  const box=$('#slots');
+  let h='';
+  for(let i=0;i<8;i++){
+    const c=BY_EN[deck[i]];
+    if(c){
+      h+=`<div class="slot filled">
+        <div class="top">${costBadge(c.cost)}${tierBadge(c.tier)}
+          <span class="nm">${esc(c.zh)}</span>
+          <button class="x" data-rm="${esc(c.en)}" title="移除">×</button></div>
+        <div class="tags">${tagHtml(c.tags)||'<span class="tag">—</span>'}</div>
+      </div>`;
+    }else{
+      h+=`<div class="slot"><div class="ph">空位 ${i+1}</div></div>`;
+    }
+  }
+  box.innerHTML=h;
+  $('#pkhint').textContent=deck.length>=8?'已满 8 张。':`还差 ${8-deck.length} 张。点击输入框展开列表。`;
+  renderDeckResult();
+}
+$('#slots').addEventListener('click',e=>{
+  const b=e.target.closest('[data-rm]'); if(!b)return;
+  deck=deck.filter(x=>x!==b.dataset.rm); renderDeck();
+});
+$('#btnClear').addEventListener('click',()=>{deck=[];renderDeck()});
+$('#btnDemo').addEventListener('click',()=>{
+  deck=["Hog Rider","Cannon","Musketeer","Fireball","The Log","Ice Spirit","Skeletons","Knight"];
+  renderDeck();
+});
+$('#btnSave').addEventListener('click',()=>{
+  if(deck.length<8){alert('先选满 8 张。');return}
+  const name=prompt('给这套牌起个名字:',deck.map(e=>BY_EN[e].zh).slice(0,3).join('')+'体系');
+  if(!name)return;
+  const all=store.get(K_DECK,[]);
+  const i=all.findIndex(d=>d.name===name);
+  const rec={name,cards:[...deck],ts:Date.now()};
+  if(i>=0)all[i]=rec; else all.push(rec);
+  store.set(K_DECK,all)?alert('已保存。'):alert('保存失败,浏览器存储可能满了或被禁用。');
+  renderSaved(); renderRvDecks();
+});
+
+function analyzeDeck(cards){
+  const cs=cards.map(e=>BY_EN[e]);
+  const costs=cs.map(c=>c.cost).filter(c=>c!=null);
+  const avg=costs.reduce((a,b)=>a+b,0)/costs.length;
+  const curve={};
+  costs.forEach(c=>{const k=c<=2?'1-2':c===3?'3':c===4?'4':c===5?'5':'6+';curve[k]=(curve[k]||0)+1});
+  const count=t=>cs.filter(c=>(c.tags||'').includes(t)).length;
+  const tags={A:count('A'),T:count('T'),S:count('S'),K:count('K'),W:count('W'),C:count('C'),B:count('B'),P:count('P'),Q:count('Q'),Y:count('Y')};
+  const tierVals=cs.map(c=>TIER_SCORE[c.tier]).filter(v=>v);
+  const tierAvg=tierVals.length?tierVals.reduce((a,b)=>a+b,0)/tierVals.length:0;
+  const tierMissing=cs.length-tierVals.length;
+  const wrs=cs.map(c=>c.wr).filter(w=>w!=null);
+  const wrAvg=wrs.length?wrs.reduce((a,b)=>a+b,0)/wrs.length:null;
+  const spells=cs.filter(c=>c.type==='spell').length;
+  const buildings=cs.filter(c=>c.type==='building').length;
+  const wincons=cs.filter(c=>(c.tags||'').includes('C'));
+  return {cs,avg,curve,tags,tierAvg,tierMissing,wrAvg,spells,buildings,wincons};
+}
+
+function renderDeckResult(){
+  const box=$('#deckResult');
+  if(deck.length<8){
+    box.innerHTML=deck.length?`<div class="panel"><div class="empty">再选 ${8-deck.length} 张就能出体检报告。</div></div>`:'';
+    return;
+  }
+  const a=analyzeDeck(deck);
+  const checks=[];
+  const add=(lv,key,txt)=>checks.push({lv,key,txt});
+
+  // 胜利条件
+  if(a.tags.C===0) add('bad','C','<b>没有胜利条件。</b>这套牌没有一张能主动打塔的核心卡,只能靠防守反击蹭血,遇到会运营的对手基本赢不了。先确定你要用什么赢。');
+  else if(a.tags.C===1) add('ok','C',`<b>胜利条件:</b>${a.wincons.map(c=>esc(c.zh)).join('、')}。单核卡组,记得留费用给它,别乱交。`);
+  else if(a.tags.C>=4) add('warn','C',`<b>胜利条件太多(${a.tags.C} 张)。</b>${a.wincons.map(c=>esc(c.zh)).join('、')}。看起来哪张都能打,但真打起来没有明确主攻方向,费用分散等于没有进攻。砍到 1-2 张。`);
+  else add('ok','C',`<b>胜利条件:</b>${a.wincons.map(c=>esc(c.zh)).join('、')}。双核结构,进攻选择比较灵活。`);
+
+  // 对空
+  if(a.tags.A===0) add('bad','A','<b>完全不能对空。</b>对面带气球、亡灵大军、熔岩猎犬任意一张就是白吃一塔。这是硬伤,必须补。');
+  else if(a.tags.A===1) add('warn','A',`<b>对空只有 1 张。</b>${a.cs.filter(c=>(c.tags||'').includes('A')).map(c=>esc(c.zh)).join('、')}。一旦被火球或滚木解掉,后面就是纯亏。建议补到 2-3 张。`);
+  else if(a.tags.A>=2&&a.tags.A<=4) add('ok','A',`<b>对空 ${a.tags.A} 张:</b>${a.cs.filter(c=>(c.tags||'').includes('A')).map(c=>esc(c.zh)).join('、')}。够用。`);
+  else add('warn','A',`<b>对空 ${a.tags.A} 张,偏多。</b>对空卡通常打地面也一般,堆太多会让你的地面防守变薄。`);
+
+  // 反坦克
+  if(a.tags.K===0) add('warn','K','<b>没有明确的高伤害单体卡。</b>遇到巨人、戈仑石人、皮卡超人这类大坦克,只能靠一堆小单位慢慢磨,很容易被一路平推。考虑补迷你皮卡、地狱飞龙或地狱之塔。');
+  else add('ok','K',`<b>反坦克:</b>${a.cs.filter(c=>(c.tags||'').includes('K')).map(c=>esc(c.zh)).join('、')}。`);
+
+  // 溅射
+  if(a.tags.S===0) add('bad','S','<b>没有溅射伤害。</b>被人海、召唤流、墓园压过来会非常难受。至少补一张清场。');
+  else if(a.tags.S===1) add('warn','S',`<b>溅射只有 1 张。</b>${a.cs.filter(c=>(c.tags||'').includes('S')).map(c=>esc(c.zh)).join('、')}。被对方骗掉就没了,建议补到 2 张以上。`);
+  else add('ok','S',`<b>溅射 ${a.tags.S} 张:</b>${a.cs.filter(c=>(c.tags||'').includes('S')).map(c=>esc(c.zh)).join('、')}。`);
+
+  // 小法术
+  if(a.tags.P===0) add('bad','P','<b>没有小法术。</b>骷髅军团、哥布林团伙、蝙蝠这些 2-3 费的东西能白换你 5 费。至少带一张滚木、滚筒或电击。');
+  else if(a.tags.P===1) add('warn','P',`<b>小法术只有 1 张。</b>${a.cs.filter(c=>(c.tags||'').includes('P')).map(c=>esc(c.zh)).join('、')}。被对方算牌后很容易卡手或被针对,主流卡组一般带 2 张。`);
+  else add('ok','P',`<b>小法术 ${a.tags.P} 张:</b>${a.cs.filter(c=>(c.tags||'').includes('P')).map(c=>esc(c.zh)).join('、')}。`);
+
+  // 大法术
+  if(a.tags.Q===0) add('warn','Q','<b>没有大法术。</b>遇到三个火枪手、电磁炮、连弩、抱团推进这类需要一次性解决的场面,你会很被动。');
+  else add('ok','Q',`<b>大法术:</b>${a.cs.filter(c=>(c.tags||'').includes('Q')).map(c=>esc(c.zh)).join('、')}。`);
+
+  // 建筑
+  if(a.tags.B===0) add('warn','B','<b>没有建筑。</b>建筑的作用是拉扯野猪、蛮羊、攻城槌这类直奔塔的单位。没建筑的话,防守全靠硬换,费用上很吃亏。');
+  else add('ok','B',`<b>建筑:</b>${a.cs.filter(c=>(c.tags||'').includes('B')).map(c=>esc(c.zh)).join('、')}。`);
+
+  // 过牌
+  if(a.tags.Y===0) add('warn','Y','<b>没有 1-2 费过牌卡。</b>牌序卡住的时候没有便宜的牌帮你转牌,很容易一手死牌等费用。');
+  else add('ok','Y',`<b>过牌:</b>${a.cs.filter(c=>(c.tags||'').includes('Y')).map(c=>esc(c.zh)).join('、')}。`);
+
+  // 费用
+  if(a.avg>=4.6) add('bad','cost',`<b>平均 ${a.avg.toFixed(1)} 费,太重了。</b>这套牌转一轮要很久,前期容易被快攻压着打。除非你打的是明确的后期推进体系,否则砍掉一张高费卡。`);
+  else if(a.avg>=4.0) add('warn','cost',`<b>平均 ${a.avg.toFixed(1)} 费,偏重。</b>需要靠防守赚费来支撑,一旦亏一波就很难翻盘。`);
+  else if(a.avg<=2.8) add('warn','cost',`<b>平均 ${a.avg.toFixed(1)} 费,非常轻。</b>循环快、骚扰强,但缺少一锤定音的爆发,拖到后期容易输。如果你本来就是打循环体系(野猪、飞桶、矿工这类),这个费用是正常的——但要确认你的胜利条件能持续输出。`);
+  else add('ok','cost',`<b>平均 ${a.avg.toFixed(1)} 费。</b>在主流区间内,攻防节奏比较均衡。`);
+
+  // 法术数量
+  if(a.spells===0) add('bad','sp','<b>一张法术都没有。</b>这在当前环境基本没法玩。');
+  else if(a.spells>=4) add('warn','sp',`<b>带了 ${a.spells} 张法术。</b>法术太多会占掉单位和建筑的卡位,遇到不吃法术的卡组(比如单体坦克推进)你会发现没有牌可用。`);
+  else add('ok','sp',`<b>法术 ${a.spells} 张。</b>合理。`);
+
+  // 版本强度
+  const weak=a.cs.filter(c=>c.tier==='D'||c.tier==='C');
+  const strong=a.cs.filter(c=>c.tier==='S');  if(a.tierAvg>=4.0) add('ok','tier',`<b>版本强度高(均分 ${a.tierAvg.toFixed(1)}/5)。</b>${strong.length?strong.map(c=>esc(c.zh)).join('、')+' 在当前传奇之路是 S 级。':''}这套牌踩在版本上。`);
+  else if(a.tierAvg>=3.0) add('ok','tier',`<b>版本强度中等(均分 ${a.tierAvg.toFixed(1)}/5)。</b>不亏,但也没吃到版本红利。`);
+  else add('warn','tier',`<b>版本强度偏低(均分 ${a.tierAvg.toFixed(1)}/5)。</b>这套牌里有多张当前分级的 C/D 卡,强度上落后于环境。玩得动,但需要靠操作弥补。`);
+  if(a.tierMissing) add('ok','tiermiss',`<b>${a.tierMissing} 张卡没有分级数据:</b>${a.cs.filter(c=>!TIER_SCORE[c.tier]).map(c=>esc(c.zh)).join('、')}。这些是新卡或尚未被统计榜单收录,评分时已跳过,不会拉低分数。`);
+
+  // 替换建议
+  const swaps=[];
+  weak.forEach(c=>{
+    const cands=CARDS.filter(x=>!deck.includes(x.en)&&x.type===c.type
+      &&x.cost!=null&&c.cost!=null&&Math.abs(x.cost-c.cost)<=1
+      &&(TIER_SCORE[x.tier]||0)>(TIER_SCORE[c.tier]||0)
+      &&[...(x.tags||'')].some(t=>(c.tags||'').includes(t)))
+      .sort((x,y)=>(TIER_SCORE[y.tier]||0)-(TIER_SCORE[x.tier]||0)||(y.wr||0)-(x.wr||0))
+      .slice(0,3);
+    if(cands.length)swaps.push({from:c,cands});
+  });
+
+  // 曲线
+  const keys=['1-2','3','4','5','6+'];
+  const maxV=Math.max(1,...keys.map(k=>a.curve[k]||0));
+  const curveHtml=keys.map(k=>{
+    const v=a.curve[k]||0;
+    return `<div class="bar"><em>${v||''}</em><i style="height:${v?Math.round(v/maxV*52):2}px;${v?'':'background:var(--line)'}"></i><span>${k}</span></div>`;
+  }).join('');
+
+  const badN=checks.filter(c=>c.lv==='bad').length;
+  const warnN=checks.filter(c=>c.lv==='warn').length;
+  let verdict,vc;
+  if(badN>=2){verdict='这套牌有硬伤,先别急着打天梯。';vc='bad'}
+  else if(badN===1){verdict='有一处必须补的漏洞,补上就能用。';vc='warn'}
+  else if(warnN>=4){verdict='能用,但漏洞不少,胜率会卡在一个不上不下的位置。';vc='warn'}
+  else if(warnN===0){verdict='结构完整,没有明显短板。可以直接拿去打。';vc='ok'}
+  else{verdict='整体可用,有几个可以优化的点。';vc='ok'}
+
+  box.innerHTML=`
+  <div class="panel">
+    <h2>体检结论</h2>
+    <p class="sub">${esc(verdict)}</p>
+    <div class="metrics">
+      <div class="metric ${a.avg>=4.6||a.avg<=2.8?'bad':(a.avg>=4.0?'warn':'ok')}">
+        <div class="k">平均费用</div><div class="v">${a.avg.toFixed(1)}<small> 费</small></div></div>
+      <div class="metric ${a.tierAvg>=4?'ok':(a.tierAvg>=3?'':'warn')}">
+        <div class="k">版本强度</div><div class="v">${a.tierAvg.toFixed(1)}<small> / 5</small></div></div>
+      <div class="metric ${a.wrAvg==null?'':(a.wrAvg>=52?'ok':(a.wrAvg>=50?'':'warn'))}">
+        <div class="k">氏族战胜率</div><div class="v">${a.wrAvg==null?'–':a.wrAvg.toFixed(1)}<small>${a.wrAvg==null?'':' %'}</small></div></div>
+      <div class="metric ${a.tags.A>=2?'ok':'bad'}">
+        <div class="k">对空</div><div class="v">${a.tags.A}<small> 张</small></div></div>
+      <div class="metric ${badN?'bad':(warnN?'warn':'ok')}">
+        <div class="k">问题数</div><div class="v">${badN+warnN}<small> 项</small></div></div>
+    </div>
+    <label class="fl" style="margin-top:6px">费用曲线</label>
+    <div class="curve">${curveHtml}</div>
+  </div>
+
+  <div class="panel">
+    <h2>逐项检查</h2>
+    <p class="sub">红的是必须补的硬伤,黄的是可以优化的,绿的是没问题的。</p>
+    <div class="checks">${checks.map(c=>`<div class="check ${c.lv}"><span class="ic">${c.lv==='bad'?'✕':(c.lv==='warn'?'!':'✓')}</span><span class="tx">${c.txt}</span></div>`).join('')}</div>
+  </div>
+
+  ${swaps.length?`<div class="panel">
+    <h2>替换建议</h2>
+    <p class="sub">针对卡组里 tier 偏低的卡,按「同类型、同定位、费用接近、当前分级更高」筛出来的候选。仅为数据参考,别无脑换——每张牌的手感不一样。</p>
+    ${swaps.map(s=>`<div style="margin-bottom:14px">
+      <div style="font-size:13px;margin-bottom:6px">${costBadge(s.from.cost)}${tierBadge(s.from.tier)} <b>${esc(s.from.zh)}</b> <span style="color:var(--ink3);font-size:12px">${esc(s.from.en)}</span></div>
+      <div class="tblwrap"><table><thead><tr><th>候选</th><th>费用</th><th>Tier</th><th>胜率</th><th>定位</th></tr></thead><tbody>
+      ${s.cands.map(x=>`<tr><td class="cn">${esc(x.zh)} <span style="color:var(--ink3);font-weight:400;font-size:11.5px">${esc(x.en)}</span></td>
+        <td class="num">${x.cost}</td><td>${tierBadge(x.tier)}</td>
+        <td class="num">${x.wr==null?'–':x.wr.toFixed(1)+'%'}</td><td><div class="tags">${tagHtml(x.tags)}</div></td></tr>`).join('')}
+      </tbody></table></div>
+    </div>`).join('')}
+  </div>`:''}
+
+  <div class="panel">
+    <h2>这套牌的完整数据</h2>
+    <p class="sub">Tier 来自传奇之路,胜率来自氏族战,两个样本不同,数值对不上是正常的。</p>
+    <div class="tblwrap"><table><thead><tr><th>卡牌</th><th>费用</th><th>稀有度</th><th>类型</th><th>Tier</th><th>胜率</th><th>定位</th></tr></thead><tbody>
+    ${a.cs.slice().sort((x,y)=>(x.cost??99)-(y.cost??99)).map(c=>`<tr>
+      <td class="cn">${esc(c.zh)} <span style="color:var(--ink3);font-weight:400;font-size:11.5px">${esc(c.en)}</span></td>
+      <td class="num">${c.cost??'–'}</td><td>${RAR_CN[c.rarity]||c.rarity}</td><td>${TYPE_CN[c.type]}</td>
+      <td>${tierBadge(c.tier)}</td><td class="num">${c.wr==null?'–':c.wr.toFixed(1)+'%'}</td>
+      <td><div class="tags">${tagHtml(c.tags)||'—'}</div></td></tr>`).join('')}
+    </tbody></table></div>
+  </div>`;
+}
+
+/* ================= 版本环境 ================= */
+let mtSort={k:'tier',dir:1};
+function renderMeta(){
+  const box=$('#trendBox');
+  const sec=(title,rows,mode)=>`
+    <div class="trendbox"><h3>${title}</h3>
+    ${rows.map(([en,zh,was,now])=>{
+      const d=now-was;
+      const cls=mode==='gain'?(d>=0?'up':'down'):(d>=0?'up':'down');
+      const sign=d>=0?'+':'';
+      return `<div class="trendrow"><span class="nm">${esc(zh)} <span style="color:var(--ink3);font-size:11px">${esc(en)}</span></span>
+        <span class="val">${was.toFixed(1)} → ${now.toFixed(1)}</span>
+        <span class="delta ${cls}">${sign}${d.toFixed(1)}</span></div>`;
+    }).join('')}</div>`;
+  box.innerHTML=sec('胜率涨得最多',TREND.gain,'gain')
+    +sec('胜率跌得最多',TREND.loss,'loss')
+    +sec('出场率上升',TREND.up,'up')
+    +sec('出场率下降',TREND.down,'down');
+  renderMetaTable();
+}
+function renderMetaTable(){
+  const q=$('#mtSearch').value.trim().toLowerCase();
+  const ft=$('#mtTier').value, fy=$('#mtType').value, fg=$('#mtTag').value;
+  let rows=CARDS.filter(c=>{
+    if(q&&!(c.zh.toLowerCase().includes(q)||c.en.toLowerCase().includes(q)))return false;
+    if(ft&&c.tier!==ft)return false;
+    if(fy&&c.type!==fy)return false;
+    if(fg&&!(c.tags||'').includes(fg))return false;
+    return true;
+  });
+  const k=mtSort.k, dir=mtSort.dir;
+  rows.sort((a,b)=>{
+    let va,vb;
+    if(k==='tier'){va=TIER_SCORE[a.tier]||0;vb=TIER_SCORE[b.tier]||0}
+    else if(k==='wr'){va=a.wr??-1;vb=b.wr??-1}
+    else if(k==='cost'){va=a.cost??99;vb=b.cost??99}
+    else if(k==='tags'){va=(a.tags||'').length;vb=(b.tags||'').length}
+    else{va=a[k]||'';vb=b[k]||'';return dir*String(va).localeCompare(String(vb),'zh')}
+    return dir*(va-vb);
+  });
+  $('#mtTable tbody').innerHTML=rows.length?rows.map(c=>`<tr>
+    <td class="cn">${esc(c.zh)} <span style="color:var(--ink3);font-weight:400;font-size:11.5px">${esc(c.en)}</span></td>
+    <td class="num">${c.cost??'–'}</td><td>${RAR_CN[c.rarity]||c.rarity}</td><td>${TYPE_CN[c.type]}</td>
+    <td>${tierBadge(c.tier)}</td><td class="num">${c.wr==null?'–':c.wr.toFixed(1)+'%'}</td>
+    <td><div class="tags">${tagHtml(c.tags)||'—'}</div></td></tr>`).join('')
+    :'<tr><td colspan="7" style="text-align:center;color:var(--ink3);padding:20px">没有符合条件的卡</td></tr>';
+}
+$('#mtSearch').addEventListener('input',renderMetaTable);
+['#mtTier','#mtType','#mtTag'].forEach(s=>$(s).addEventListener('change',renderMetaTable));
+$('#mtTable').addEventListener('click',e=>{
+  const th=e.target.closest('th[data-k]'); if(!th)return;
+  const k=th.dataset.k;
+  if(mtSort.k===k)mtSort.dir*=-1; else{mtSort.k=k;mtSort.dir=(k==='wr'||k==='tier')?-1:1}
+  renderMetaTable();
+});
+// 定位下拉
+$('#mtTag').innerHTML='<option value="">全部定位</option>'+Object.entries(TAG_CN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+
+/* ================= 对局复盘 ================= */
+let rvMy=[], rvOpp=[], waves=[], shots=[], rvMistakes=new Set();
+const rvMyPicker=makePicker($('#rvMyPicker'),{
+  getTaken:()=>rvMy,
+  onPick:en=>{if(rvMy.length<8&&!rvMy.includes(en)){rvMy.push(en);renderRvSlots()}}
+});
+const rvOppPicker=makePicker($('#rvOppPicker'),{
+  getTaken:()=>rvOpp,
+  onPick:en=>{if(rvOpp.length<8&&!rvOpp.includes(en)){rvOpp.push(en);renderRvSlots()}}
+});
+function renderRvSlots(){
+  const draw=(arr,boxId,side)=>{
+    let h='';
+    for(let i=0;i<8;i++){
+      const c=BY_EN[arr[i]];
+      h+=c?`<div class="slot filled" style="min-height:56px;padding:6px">
+        <div class="top">${costBadge(c.cost)}<span class="nm" style="font-size:12px">${esc(c.zh)}</span>
+        <button class="x" data-side="${side}" data-rm="${esc(c.en)}">×</button></div></div>`
+        :`<div class="slot" style="min-height:56px"><div class="ph" style="font-size:11px">${i+1}</div></div>`;
+    }
+    $(boxId).innerHTML=h;
+  };
+  draw(rvMy,'#rvMySlots','my'); draw(rvOpp,'#rvOppSlots','opp');
+}
+$('#tab-review').addEventListener('click',e=>{
+  const b=e.target.closest('[data-rm]'); if(!b)return;
+  const side=b.dataset.side, en=b.dataset.rm;
+  if(side==='my')rvMy=rvMy.filter(x=>x!==en); else rvOpp=rvOpp.filter(x=>x!==en);
+  renderRvSlots();
+});
+function renderRvDecks(){
+  const all=store.get(K_DECK,[]);
+  const sel=$('#rvMyDeck');
+  sel.innerHTML='<option value="">-- 手动选择 --</option>'+all.map((d,i)=>`<option value="${i}">${esc(d.name)}</option>`).join('');
+}
+$('#rvMyDeck').addEventListener('change',e=>{
+  const all=store.get(K_DECK,[]);
+  const d=all[+e.target.value];
+  if(d){rvMy=[...d.cards];renderRvSlots()}
+});
+
+// 波次
+function addWave(){waves.push({t:'',me:0,opp:0,dmg:'',desc:''});renderWaves()}
+function renderWaves(){
+  const box=$('#waves');
+  if(!waves.length){box.innerHTML='<div class="empty" style="padding:14px 0">还没有波次。点下面的按钮加一行。</div>';return}
+  box.innerHTML=waves.map((w,i)=>{
+    const diff=(+w.opp||0)-(+w.me||0);
+    const cls=diff>0?'gain':(diff<0?'loss':'even');
+    const txt=diff>0?`赚 ${diff} 费`:(diff<0?`亏 ${-diff} 费`:'持平');
+    return `<div class="wave" data-i="${i}">
+      <div class="hd"><span class="t">第 ${i+1} 波</span>
+        <input type="text" data-f="t" value="${esc(w.t)}" placeholder="时间,如 0:45" style="max-width:110px">
+        <span class="res ${cls}" data-res>${txt}</span>
+        <button class="btn sm" data-del style="margin-left:auto">删除</button></div>
+      <div class="grid">
+        <div><label class="fl">我方花费(费)</label><input type="number" min="0" max="10" data-f="me" value="${w.me}"></div>
+        <div><label class="fl">对方花费(费)</label><input type="number" min="0" max="10" data-f="opp" value="${w.opp}"></div>
+        <div><label class="fl">对方塔掉血</label><input type="number" min="0" data-f="dmg" value="${esc(w.dmg)}" placeholder="可空"></div>
+      </div>
+      <div style="margin-top:8px"><label class="fl">这一波发生了什么</label>
+        <input type="text" data-f="desc" value="${esc(w.desc)}" placeholder="例如:对方沉底巨人,我用火枪手+加农炮解,塔掉了 800"></div>
+    </div>`;
+  }).join('');
+}
+$('#waves').addEventListener('input',e=>{
+  const w=e.target.closest('.wave'); if(!w)return;
+  const i=+w.dataset.i, f=e.target.dataset.f;
+  if(!f)return;
+  waves[i][f]=e.target.value;
+  if(f==='me'||f==='opp'){
+    const diff=(+waves[i].opp||0)-(+waves[i].me||0);
+    const el=$('[data-res]',w);
+    el.className='res '+(diff>0?'gain':(diff<0?'loss':'even'));
+    el.textContent=diff>0?`赚 ${diff} 费`:(diff<0?`亏 ${-diff} 费`:'持平');
+  }
+});
+$('#waves').addEventListener('click',e=>{
+  if(e.target.closest('[data-del]')){
+    const w=e.target.closest('.wave');
+    waves.splice(+w.dataset.i,1); renderWaves();
+  }
+});
+$('#btnAddWave').addEventListener('click',addWave);
+
+// 失误
+function renderMistakes(){
+  $('#mistakes').innerHTML=MISTAKES.map((m,i)=>`
+    <label class="mistake${rvMistakes.has(i)?' on':''}"><input type="checkbox" data-m="${i}"${rvMistakes.has(i)?' checked':''}>
+    <span>${esc(m)}</span></label>`).join('');
+}
+$('#mistakes').addEventListener('change',e=>{
+  const i=+e.target.dataset.m;
+  if(e.target.checked)rvMistakes.add(i); else rvMistakes.delete(i);
+  e.target.closest('.mistake').classList.toggle('on',e.target.checked);
+});
+
+// 截图
+$('#btnShots').addEventListener('click',()=>$('#shots').click());
+$('#shots').addEventListener('change',e=>{
+  [...e.target.files].forEach(f=>{
+    if(!f.type.startsWith('image/'))return;
+    const r=new FileReader();
+    r.onload=ev=>{shots.push({src:ev.target.result,cap:f.name.replace(/\.[^.]+$/,'')});renderShots()};
+    r.readAsDataURL(f);
+  });
+  e.target.value='';
+});
+function renderShots(){
+  $('#shotBox').innerHTML=shots.map((s,i)=>`
+    <div class="shot"><img src="${s.src}" data-z="${i}" alt="">
+      <div class="cap"><input type="text" data-cap="${i}" value="${esc(s.cap)}" placeholder="备注">
+      <button data-delshot="${i}" title="删除">×</button></div></div>`).join('');
+}
+$('#shotBox').addEventListener('input',e=>{
+  if(e.target.dataset.cap!=null)shots[+e.target.dataset.cap].cap=e.target.value;
+});
+$('#shotBox').addEventListener('click',e=>{
+  const d=e.target.closest('[data-delshot]');
+  if(d){shots.splice(+d.dataset.delshot,1);renderShots();return}
+  const z=e.target.closest('[data-z]');
+  if(z){$('#lightImg').src=shots[+z.dataset.z].src;$('#lightbox').classList.add('on')}
+});
+$('#lightbox').addEventListener('click',()=>$('#lightbox').classList.remove('on'));
+// 拖拽
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{
+  if(!$('#tab-review').classList.contains('hide'))e.preventDefault();
+});
+
+// 生成复盘
+function genReview(){
+  const L=[];
+  const res={win:'胜',loss:'负',draw:'平'}[$('#rvResult').value];
+  const phase={normal:'常规',double:'双倍圣水',triple:'三倍圣水',sudden:'加时赛'}[$('#rvPhase').value];
+  L.push(`【对局复盘】${new Date().toLocaleDateString('zh-CN')} · ${res} · ${phase}${($('#rvTrophy').value?' · '+$('#rvTrophy').value+' 杯':'')}`);
+  L.push('');
+  if(rvMy.length)L.push(`我方卡组(${calcAvg(rvMy).toFixed(1)} 费):${rvMy.map(e=>BY_EN[e].zh).join(' / ')}`);
+  if(rvOpp.length)L.push(`对方卡组${rvOpp.length<8?`(只看到 ${rvOpp.length} 张)`:''}:${rvOpp.map(e=>BY_EN[e].zh).join(' / ')}`);
+  const note=$('#rvNote').value.trim();
+  if(note)L.push(`印象:${note}`);
+  L.push('');
+
+  if(waves.length){
+    const ws=waves.map((w,i)=>({...w,i:i+1,me:+w.me||0,opp:+w.opp||0,diff:(+w.opp||0)-(+w.me||0)}));
+    const net=ws.reduce((a,w)=>a+w.diff,0);
+    const losses=ws.filter(w=>w.diff<0).sort((a,b)=>a.diff-b.diff);
+    const gains=ws.filter(w=>w.diff>0);
+    L.push('── 波次记账 ──');
+    ws.forEach(w=>{
+      const tag=w.diff>0?`赚${w.diff}`:(w.diff<0?`亏${-w.diff}`:'持平');
+      L.push(`第${w.i}波${w.t?'('+w.t+')':''} 我${w.me}费 : 对方${w.opp}费 → ${tag}${w.dmg?` · 对方塔-${w.dmg}`:''}${w.desc?' · '+w.desc:''}`);
+    });
+    L.push('');
+    L.push(`净费用差:${net>=0?'+':''}${net} 费(${net>=0?'整体赚费':'整体亏费'})`);
+    L.push(`赚费 ${gains.length} 波,亏费 ${losses.length} 波,持平 ${ws.length-gains.length-losses.length} 波。`);
+    L.push('');
+    if(losses.length){
+      L.push('── 失分点 ──');
+      losses.slice(0,3).forEach(w=>{
+        L.push(`· 第${w.i}波亏 ${-w.diff} 费${w.desc?'('+w.desc+')':''}。这一波的问题是:${guessLoss(w)}`);
+      });
+      L.push('');
+    }
+    if(net<0){
+      L.push(`结论:整体亏了 ${-net} 费。亏费不是单次失误,是连续的——每一波都只用比对方贵一点的牌去解,几波下来就是一座塔。`);
+    }else if(losses.length>gains.length){
+      L.push('结论:净费用是正的,但亏费波次比赚费波次多。说明你的赚费集中在少数几波大胜,而平时小亏不断。把那些小亏的波次单独拎出来看,通常都是同一类问题重复出现。');
+    }else{
+      L.push('结论:费用交换是赚的。如果还是输了,问题不在费用,在于:塔血管理、进攻时机、或者关键牌的留存。往下面看失误自查。');
+    }
+    L.push('');
+  }else{
+    L.push('(没有填波次记账。这一局最值钱的信息就是它——下次至少记 3 波。)');
+    L.push('');
+  }
+
+  // 对方卡组针对分析
+  if(rvOpp.length){
+    const threats=rvOpp.map(e=>BY_EN[e]).filter(c=>COUNTERS[c.en]);
+    if(threats.length){
+      L.push('── 对方威胁与你的应对 ──');
+      threats.forEach(c=>{
+        const mine=rvMy.map(e=>BY_EN[e]);
+        const have=[];
+        (COUNTERS[c.en]||[]).forEach(sol=>{
+          mine.forEach(m=>{
+            const zh=m.zh;
+            if(sol.includes(zh))have.push(zh);
+          });
+        });
+        const uniq=[...new Set(have)];
+        L.push(`· ${c.zh}:${uniq.length?`你手里有 ${uniq.join('、')}`:'你卡组里没有明显的针对牌,下次遇到要提前留费用'}`);
+      });
+      L.push('');
+    }
+  }
+
+  if(rvMistakes.size){
+    L.push('── 失误自查 ──');
+    [...rvMistakes].sort((a,b)=>a-b).forEach(i=>L.push(`✕ ${MISTAKES[i]}`));
+    L.push('');
+    L.push('优先改最上面那一条。失误清单的价值在于「下一局只盯一个点」,一次改一个。');
+  }else{
+    L.push('── 失误自查 ──');
+    L.push('一条都没勾。要么这局打得完美,要么你在客气。诚实勾两条,比复盘十局有用。');
+  }
+  L.push('');
+  if(shots.length)L.push(`截图 ${shots.length} 张:${shots.map(s=>s.cap||'(未命名)').join('、')}`);
+  return L.join('\n');
+}
+function calcAvg(arr){
+  const c=arr.map(e=>BY_EN[e].cost).filter(x=>x!=null);
+  return c.length?c.reduce((a,b)=>a+b,0)/c.length:0;
+}
+function guessLoss(w){
+  const me=w.me, opp=w.opp;
+  if(me>=opp+3)return`用了 ${me} 费去解 ${opp} 费的进攻,解牌选贵了。看看有没有更便宜的解法,或者能不能让塔先扛一下。`;
+  if(me>=7)return'一次性投入太多。防守时把费用全砸进去,下一波就没牌可用了。';
+  if(opp<=2&&me>=4)return'对方只是骚扰,你却交了主力解牌,这是典型的被换费。';
+  return'费用没对上。回头看这一波:是牌序卡住了,还是留牌留错了?';
+}
+$('#btnGen').addEventListener('click',()=>{$('#rvOut').textContent=genReview()});
+$('#btnCopy').addEventListener('click',async()=>{
+  const t=$('#rvOut').textContent;
+  try{await navigator.clipboard.writeText(t);alert('已复制到剪贴板。')}
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');alert('已复制。')}catch(e2){alert('复制失败,请手动选中复制。')}
+    ta.remove();
+  }
+});
+$('#btnSaveReview').addEventListener('click',()=>{
+  const text=$('#rvOut').textContent;
+  if(text.startsWith('先填上面')){alert('先生成复盘。');return}
+  const all=store.get(K_REV,[]);
+  all.unshift({text,ts:Date.now(),res:$('#rvResult').value});
+  if(all.length>50)all.length=50;
+  store.set(K_REV,all)?alert('已保存。'):alert('保存失败。');
+  renderHistory();
+});
+function renderHistory(){
+  const all=store.get(K_REV,[]);
+  const box=$('#rvHistory');
+  if(!all.length){box.innerHTML='<div class="empty">还没有保存过复盘。</div>';return}
+  box.innerHTML=all.map((r,i)=>{
+    const first=r.text.split('\n')[0];
+    return `<div class="item"><span class="nm" style="min-width:0;flex:1">${esc(first)}</span>
+      <div class="acts"><button class="btn sm" data-view="${i}">查看</button>
+      <button class="btn sm" data-delrev="${i}">删除</button></div></div>`;
+  }).join('');
+}
+$('#rvHistory').addEventListener('click',e=>{
+  const all=store.get(K_REV,[]);
+  const v=e.target.closest('[data-view]');
+  if(v){$('#rvOut').textContent=all[+v.dataset.view].text;$('#rvOut').scrollIntoView({behavior:'smooth',block:'center'});return}
+  const d=e.target.closest('[data-delrev]');
+  if(d){if(confirm('删除这条复盘?')){all.splice(+d.dataset.delrev,1);store.set(K_REV,all);renderHistory()}}
+});
+
+/* ================= 克制速查 ================= */
+const ctPicker=makePicker($('#ctPicker'),{
+  getTaken:()=>[],
+  onPick:en=>{
+    const c=BY_EN[en];
+    const sols=COUNTERS[en];
+    $('#ctResult').innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+      ${costBadge(c.cost)}${tierBadge(c.tier)}<b>${esc(c.zh)}</b>
+      <span style="color:var(--ink3);font-size:12px">${esc(c.en)}</span></div>`
+      +(sols?`<div class="checks">${sols.map(s=>`<div class="check ok"><span class="ic">→</span><span class="tx">${esc(s)}</span></div>`).join('')}</div>`
+        :`<div class="note">这张牌暂时没有整理解法。它可能不是主流威胁,或者可以用通用原则处理:对空威胁用对空单位,人海用溅射/小法术,坦克用高伤害单体或建筑拉扯。</div>`);
+  }
+});
+const ctRevPicker=makePicker($('#ctRevPicker'),{
+  getTaken:()=>[],
+  onPick:en=>{
+    const c=BY_EN[en];
+    const beats=Object.entries(COUNTERS).filter(([k,v])=>v.some(s=>s.includes(c.zh))).map(([k])=>BY_EN[k]).filter(Boolean);
+    $('#ctRevResult').innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+      ${costBadge(c.cost)}${tierBadge(c.tier)}<b>${esc(c.zh)}</b>
+      <span style="color:var(--ink3);font-size:12px">${esc(c.en)}</span></div>`
+      +(beats.length?`<div class="checks">${beats.map(t=>`<div class="check ok"><span class="ic">→</span><span class="tx">${esc(t.zh)} <span style="color:var(--ink3);font-size:11.5px">${esc(t.en)}</span></span></div>`).join('')}</div>`
+        :`<div class="note">这张牌不在整理的克制表里。它可能是通用型单位,或者主要价值不在针对特定卡上。</div>`);
+  }
+});
+
+/* ================= 我的卡组 ================= */
+function renderSaved(){
+  const all=store.get(K_DECK,[]);
+  const box=$('#savedBox');
+  if(!all.length){box.innerHTML='<div class="empty">还没有保存卡组。去「卡组体检」组一套然后保存。</div>';return}
+  box.innerHTML=all.map((d,i)=>`
+    <div class="item"><span class="nm">${esc(d.name)}</span>
+      <span style="color:var(--ink2);font-size:12px">${calcAvg(d.cards).toFixed(1)} 费</span>
+      <div class="cards">${d.cards.map(e=>{const c=BY_EN[e];return c?`<span class="tag">${c.cost??'?'} ${esc(c.zh)}</span>`:''}).join('')}</div>
+      <div class="acts"><button class="btn sm" data-load="${i}">载入体检</button>
+      <button class="btn sm" data-torev="${i}">用于复盘</button>
+      <button class="btn sm" data-del="${i}">删除</button></div></div>`).join('');
+}
+$('#savedBox').addEventListener('click',e=>{
+  const all=store.get(K_DECK,[]);
+  const l=e.target.closest('[data-load]');
+  if(l){deck=[...all[+l.dataset.load].cards];renderDeck();
+    $$('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab==='deck'));
+    ['deck','meta','review','counter','saved'].forEach(t=>$('#tab-'+t).classList.toggle('hide',t!=='deck'));
+    return}
+  const r=e.target.closest('[data-torev]');
+  if(r){rvMy=[...all[+r.dataset.torev].cards];renderRvSlots();
+    $$('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab==='review'));
+    ['deck','meta','review','counter','saved'].forEach(t=>$('#tab-'+t).classList.toggle('hide',t!=='review'));
+    return}
+  const d=e.target.closest('[data-del]');
+  if(d){if(confirm('删除这套卡组?')){all.splice(+d.dataset.del,1);store.set(K_DECK,all);renderSaved();renderRvDecks()}}
+});
+
+/* ================= 初始化 ================= */
+renderDeck();
+renderRvSlots();
+renderMistakes();
+addWave();
+renderRvDecks();
+renderHistory();
+</script>
+</body>
+</html>
